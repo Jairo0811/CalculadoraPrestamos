@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>LoanCalcRD — Web + Mobile · tráiler</title>
+<!--
+  Tráiler 9:16 (1080 × 1920, 10 s). La página no se anima sola: window.renderAt(t)
+  dibuja el fotograma exacto del segundo t, y scripts/render.cjs captura cada fotograma.
+  Ábrela en un navegador con ?t=5.2 para ver un instante concreto.
+-->
+<style>
+  :root {
+    --navy-0: #020815;
+    --navy-1: #061a3a;
+    --navy-2: #0b2a5c;
+    --cyan: #2ee6ff;
+    --teal: #19d3b8;
+    --white: #f4f8ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--navy-0); }
+  body { font-family: "Inter", "Inter Display", system-ui, sans-serif; color: var(--white); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background:
+      radial-gradient(ellipse 900px 700px at 50% 38%, rgba(11, 61, 145, .55), transparent 70%),
+      radial-gradient(ellipse 700px 420px at 50% 88%, rgba(25, 211, 184, .14), transparent 70%),
+      linear-gradient(180deg, #030c20 0%, #041330 45%, #020815 100%); }
+  canvas#fx { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+
+  /* Suelo reflectante */
+  #floor { position: absolute; left: -200px; right: -200px; top: 1290px; height: 700px;
+    background: linear-gradient(180deg, rgba(46, 230, 255, .10), rgba(6, 26, 58, 0) 55%);
+    transform: perspective(900px) rotateX(62deg); transform-origin: 50% 0;
+    border-top: 1px solid rgba(46, 230, 255, .35); opacity: 0; }
+  #floor::before { content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(46,230,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(46,230,255,.14) 1px, transparent 1px);
+    background-size: 80px 80px; mask-image: linear-gradient(180deg, #000, transparent 70%); }
+
+  /* Portal de luz */
+  #portal { position: absolute; left: 540px; top: 1415px; width: 620px; height: 150px; margin-left: -310px; margin-top: -75px;
+    border-radius: 50%; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(46,230,255,.55) 0%, rgba(25,211,184,.25) 35%, transparent 70%);
+    box-shadow: 0 0 60px 18px rgba(46,230,255,.35), inset 0 0 40px rgba(255,255,255,.35);
+    border: 3px solid rgba(160, 250, 255, .85); }
+
+  /* Portátil ------------------------------------------------------------- */
+  .laptop { position: absolute; left: 540px; top: 1000px; width: 920px; margin: -310px 0 0 -460px; transform-origin: 50% 50%; will-change: transform; }
+  .lid { position: relative; width: 920px; height: 590px; border-radius: 26px 26px 10px 10px; padding: 16px 16px 26px;
+    background: linear-gradient(160deg, #3a4252 0%, #11161f 30%, #0a0d13 70%, #2a3140 100%);
+    box-shadow: 0 0 0 2px #59627a inset, 0 0 0 3px #0b0e14 inset, 0 40px 120px rgba(0,0,0,.55); }
+  .lid .cam { position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #1d2a3a; box-shadow: 0 0 0 1px #2c3a4c; }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 8px; overflow: hidden; background: #f5f7fb; }
+  .screen img { position: absolute; left: 0; top: 0; width: 100%; height: auto; transform-origin: 0 0; will-change: transform, opacity; }
+  .screen .glare { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 28%, transparent 45%); }
+  .base { position: relative; width: 1040px; height: 30px; margin: -2px 0 0 -60px; border-radius: 4px 4px 26px 26px;
+    background: linear-gradient(180deg, #c9d1dd 0%, #8e98a8 35%, #5a6475 70%, #2b313c 100%);
+    box-shadow: 0 30px 60px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.35) inset; }
+  .base::before { content: ""; position: absolute; left: 50%; top: 0; width: 160px; height: 10px; margin-left: -80px; border-radius: 0 0 12px 12px;
+    background: linear-gradient(180deg, #5b6474, #9aa4b4); }
+  .reflect { -webkit-box-reflect: below 10px linear-gradient(transparent 62%, rgba(255,255,255,.22)); }
+
+  /* Teléfono ------------------------------------------------------------- */
+  .phone { position: absolute; left: 540px; top: 960px; width: 380px; height: 800px; margin: -400px 0 0 -190px; border-radius: 64px; padding: 13px;
+    background: linear-gradient(145deg, #c6ccd6 0%, #6d7686 18%, #2a303b 45%, #8f98a8 75%, #dfe4ea 100%);
+    box-shadow: 0 0 0 1.5px #2b313b inset, 0 50px 120px rgba(0,0,0,.6), 0 0 80px rgba(46,230,255,.18);
+    transform-origin: 50% 50%; will-change: transform; }
+  .phone::before { content: ""; position: absolute; right: -4px; top: 190px; width: 5px; height: 90px; border-radius: 3px; background: linear-gradient(90deg, #8b94a4, #3a414d); }
+  .phone::after { content: ""; position: absolute; left: -4px; top: 160px; width: 5px; height: 60px; border-radius: 3px; background: linear-gradient(90deg, #3a414d, #8b94a4);
+    box-shadow: 0 80px 0 0 #6d7686; }
+  .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 52px; overflow: hidden; background: #000; box-shadow: 0 0 0 5px #05070b; }
+  .island { position: absolute; top: 14px; left: 50%; width: 112px; height: 32px; margin-left: -56px; border-radius: 18px; background: #000; z-index: 5; }
+  .phone-glare { position: absolute; inset: 0; border-radius: 52px; pointer-events: none; z-index: 6;
+    background: linear-gradient(120deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.05) 22%, transparent 40%); }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 58px; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 6px 34px 0; color: #fff; font-size: 15px; font-weight: 600; background: #0b2144; }
+
+  /* Interfaz recreada desde mobile/src/app/app.ts (prototipo M0) */
+  .app { position: absolute; left: 0; top: 58px; width: 354px; will-change: transform; background: #eef3fa; }
+  .app .hero { background: #0b2144; padding: 20px 20px 30px; display: flex; flex-direction: column; gap: 7px; }
+  .app .eyebrow { color: #65dece; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+  .app .brand { color: #fff; font-size: 28px; font-weight: 800; }
+  .app .headline { color: #fff; font-size: 20px; font-weight: 700; line-height: 26px; }
+  .app .subline { color: #bbd1e5; font-size: 12.5px; line-height: 19px; }
+  .app .body { padding: 14px; display: flex; flex-direction: column; gap: 13px; }
+  .app .card { padding: 17px; border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 9px; }
+  .app .kicker { color: #007a71; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+  .app .heading { color: #0b2144; font-size: 19px; font-weight: 800; }
+  .app .field-label { color: #3a526d; font-size: 12px; font-weight: 700; margin-top: 4px; }
+  .app .field { padding: 11px 12px; border: 1px solid #d8e4ed; border-radius: 11px; color: #0b2144; background: #f5f8fc; font-size: 16px; }
+  .app .main-input { font-size: 21px; font-weight: 800; }
+  .app .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .app .chip { padding: 8px 11px; border: 1px solid #d8e4ed; background: #eef4f9; border-radius: 9px; color: #315371; font-size: 12px; font-weight: 700; }
+  .app .chip.active { background: #d9f9ef; border-color: #008b80; color: #007a71; }
+  .app .primary { margin-top: 6px; padding: 14px; text-align: center; background: #008b80; border-radius: 13px; color: #fff; font-size: 15px; font-weight: 800; }
+  .app .result { background: #0b2144; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .app .result-caption { color: #9fcdde; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+  .app .result-money { color: #fff; font-size: 31px; font-weight: 800; }
+  .app .result-hint { color: #aac2d8; font-size: 11px; }
+  .app .line { height: 1px; background: #345679; margin-top: 6px; }
+  .app .stat { display: flex; justify-content: space-between; align-items: center; }
+  .app .stat-name { color: #c5d8e9; font-size: 12px; }
+  .app .stat-val { color: #fff; font-size: 13px; font-weight: 700; }
+  .app .schedule { padding: 8px 0; border-bottom: 1px solid #ebf0f4; display: flex; justify-content: space-between; }
+  .app .schedule-name { color: #0b2144; font-size: 13px; font-weight: 700; }
+  .app .schedule-right { text-align: right; }
+  .app .schedule-value { color: #007a71; font-size: 13px; font-weight: 800; }
+  .app .schedule-sub { color: #718599; font-size: 10px; margin-top: 2px; }
+  .app .footnote { color: #718599; font-size: 11px; line-height: 16px; margin-top: 4px; }
+  .press { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; background: rgba(255,255,255,.55); z-index: 7; opacity: 0; }
+
+  /* Energía entre dispositivos */
+  svg#links { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; }
+
+  /* Tipografía -------------------------------------------------------------- */
+  .title { position: absolute; left: 0; right: 0; text-align: center; font-family: "Inter Display", "Inter", sans-serif; font-weight: 800; letter-spacing: .06em; opacity: 0; }
+  .title .accent { color: var(--cyan); text-shadow: 0 0 28px rgba(46,230,255,.55); }
+  .t-lg { font-size: 64px; line-height: 1.08; }
+  .t-md { font-size: 30px; font-weight: 700; letter-spacing: .32em; color: #bfefff; }
+  .t-sm { font-size: 24px; font-weight: 600; letter-spacing: .22em; color: #9fb7d6; }
+  .badge { display: inline-block; padding: 10px 22px; border: 1.5px solid rgba(46,230,255,.6); border-radius: 999px; font-size: 22px; font-weight: 700; letter-spacing: .18em; color: #8ff3ff; background: rgba(46,230,255,.08); }
+  .rule { display: inline-block; width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); }
+  #logo { position: absolute; left: 50%; top: 250px; width: 820px; margin-left: -410px; opacity: 0; will-change: transform, opacity, filter; }
+  #flash { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 22%, rgba(220,250,255,.95) 0%, rgba(46,230,255,.45) 18%, transparent 55%); mix-blend-mode: screen; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 820px 1200px at 50% 48%, transparent 55%, rgba(0,0,0,.55) 100%); }
+  .callout { position: absolute; padding: 14px 22px; border-radius: 16px; background: rgba(4,19,48,.82); border: 1.5px solid rgba(46,230,255,.65);
+    box-shadow: 0 0 40px rgba(46,230,255,.35); font-weight: 700; opacity: 0; }
+  .callout small { display: block; font-size: 18px; letter-spacing: .14em; color: #8ff3ff; font-weight: 700; }
+  .callout strong { font-size: 44px; font-weight: 800; color: #fff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="fx" width="1080" height="1920"></canvas>
+  <div id="floor"></div>
+  <div id="portal"></div>
+  <svg id="links" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#2ee6ff" stop-opacity=".1"/><stop offset=".5" stop-color="#bffaff"/><stop offset="1" stop-color="#19d3b8" stop-opacity=".1"/></linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g id="beams" filter="url(#glow)" opacity="0"></g>
+  </svg>
+
+  <img id="logo" src="../assets/logo-loancalc-rd.png" alt="LoanCalcRD">
+
+  <div class="laptop reflect" id="laptop">
+    <div class="lid"><span class="cam"></span>
+      <div class="screen" id="lapScreen">
+        <img id="sHome" src="../assets/captures/web-home.jpg" alt="">
+        <img id="sCalc" src="../assets/captures/web-calculator.jpg" alt="">
+        <div id="resWrap" style="position:absolute; inset:0; transform-origin:0 0">
+          <img id="sRes" src="../assets/captures/web-results.jpg" alt="" style="position:absolute; left:0; top:0; width:100%">
+          <div id="ring" style="position:absolute; left:79px; top:183px; width:307px; height:135px; border-radius:16px; border:3px solid #2ee6ff; box-shadow:0 0 24px 6px rgba(46,230,255,.65), inset 0 0 18px rgba(46,230,255,.35); opacity:0"></div>
+        </div>
+        <div class="glare"></div>
+      </div>
+    </div>
+    <div class="base"></div>
+  </div>
+
+
+  <div class="phone reflect" id="phone">
+    <div class="phone-screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>●●●  ◔</span></div>
+      <div class="app" id="app">
+        <div class="hero">
+          <span class="eyebrow">LOANCALCRD · MOBILE LAB</span>
+          <span class="brand">LoanCalcRD</span>
+          <span class="headline">Tu préstamo, más claro.</span>
+          <span class="subline">Prototipo realmente nativo con Angular Native + Expo. Cálculos locales en RD$.</span>
+        </div>
+        <div class="body">
+          <div class="card">
+            <span class="kicker">SIMULADOR M0</span>
+            <span class="heading">Calcula tu cuota</span>
+            <span class="field-label">Monto solicitado (RD$)</span>
+            <span class="field main-input">500000</span>
+            <span class="field-label">Tasa anual (%)</span>
+            <span class="field">18</span>
+            <span class="field-label">Plazo (meses)</span>
+            <span class="field">36</span>
+            <div class="presets"><span class="chip">12 m</span><span class="chip active">36 m</span><span class="chip">60 m</span><span class="chip">120 m</span></div>
+            <span class="primary" id="mPrimary">Calcular préstamo</span>
+          </div>
+          <div id="mResult" style="display:flex; flex-direction:column; gap:13px; opacity:0">
+            <div class="result">
+              <span class="result-caption">CUOTA MENSUAL ESTIMADA</span>
+              <span class="result-money" id="mPay"></span>
+              <span class="result-hint">Método francés · Cuota fija</span>
+              <div class="line"></div>
+              <div class="stat"><span class="stat-name">Intereses</span><span class="stat-val" id="mInt"></span></div>
+              <div class="stat"><span class="stat-name">Total a pagar</span><span class="stat-val" id="mTot"></span></div>
+            </div>
+            <div class="card" id="mRows"><span class="kicker">AMORTIZACIÓN</span><span class="heading">Primeras 6 cuotas</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="press" id="press"></div>
+      <div class="phone-glare"></div>
+    </div>
+  </div>
+
+  <div class="title" id="t1" style="top:1560px"><div class="t-lg">LA CLARIDAD<br>FINANCIERA <span class="accent">EVOLUCIONA</span></div></div>
+  <div class="title" id="t2" style="top:1590px"><div class="t-lg">LOANCALCRD <span class="accent">WEB</span></div><div class="t-sm" style="margin-top:22px">LOANCALCRD.PAGES.DEV</div></div>
+  <div class="title" id="t3" style="top:1520px"><div class="t-lg">LOANCALCRD <span class="accent">MOBILE</span></div><div class="t-md" style="margin-top:20px">POWERED BY ANGULAR NATIVE</div><div style="margin-top:26px"><span class="badge">PROTOTIPO EXPERIMENTAL · M0</span></div></div>
+  <div class="title" id="t4" style="top:1560px"><div class="t-lg">UNA MISMA VISIÓN.<br><span class="accent">DOS EXPERIENCIAS.</span></div></div>
+  <div class="title" id="t5a" style="top:560px"><div class="t-md" style="letter-spacing:.5em; font-size:40px; color:#8ff3ff">WEB + MOBILE</div><div style="margin-top:18px"><span class="rule"></span></div></div>
+  <div class="title" id="t5b" style="top:1545px"><div style="font-size:50px; font-weight:800; letter-spacing:.01em">Tus finanzas, <span class="accent">en tus manos.</span></div></div>
+  <div class="title" id="t5c" style="top:1660px"><div class="t-sm">WEB DISPONIBLE  ·  MOBILE EN DESARROLLO</div></div>
+  <div class="title" id="note" style="top:1842px"><div style="font-size:22px; font-weight:500; letter-spacing:.02em; color:#8ea3c0">Vista móvil recreada del código del prototipo M0 · Cifras ilustrativas</div></div>
+
+  <div id="flash"></div>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Utilidades deterministas (sin reloj ni azar real: cada t dibuja lo mismo)
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeInOut = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const easeIn = k => k * k * k;
+/** Opacidad que entra en [a,b] y sale en [c,d]. */
+const win = (t, a, b, c, d) => (t < a || t > d ? 0 : t < b ? easeOut(prog(t, a, b)) : t <= c ? 1 : 1 - easeIn(prog(t, c, d)));
+
+function mulberry32(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+const rnd = mulberry32(93);
+const particles = Array.from({ length: 220 }, () => ({ x: rnd() * 1080, y: rnd() * 1920, r: .6 + rnd() * 2.2, v: 8 + rnd() * 30, ph: rnd() * 6.28, hue: rnd() }));
+const streaks = Array.from({ length: 9 }, (_, i) => ({ y: 120 + i * 205 + rnd() * 80, speed: 260 + rnd() * 380, len: 220 + rnd() * 360, off: rnd() * 1600, w: 1 + rnd() * 2 }));
+const burst = Array.from({ length: 140 }, () => ({ a: rnd() * Math.PI * 2, s: 120 + rnd() * 900, r: 1 + rnd() * 3 }));
+
+// ---------------------------------------------------------------------------
+// Datos del prototipo móvil: misma fórmula y mismo formato que mobile/src/app/finance/loan.ts
+// ---------------------------------------------------------------------------
+const money = v => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+(function fillMobile() {
+  const amount = 500000, r = 18 / 1200, n = 36;
+  const pay = amount * r / (1 - Math.pow(1 + r, -n));
+  let bal = amount, ti = 0, tp = 0; const rows = [];
+  for (let m = 1; m <= n; m++) { const i = bal * r; const p = Math.min(Math.max(pay - i, 0), bal); bal = Math.max(bal - p, 0); const py = m === n ? p + i : pay; rows.push({ m, py, i, bal }); ti += i; tp += py; }
+  $('mPay').textContent = money(pay); $('mInt').textContent = money(ti); $('mTot').textContent = money(tp);
+  const host = $('mRows');
+  rows.slice(0, 6).forEach(row => {
+    const d = document.createElement('div'); d.className = 'schedule';
+    d.innerHTML = `<div><div class="schedule-name">Cuota ${row.m}</div><div class="schedule-sub">Interés: ${money(row.i)}</div></div><div class="schedule-right"><div class="schedule-value">${money(row.py)}</div><div class="schedule-sub">Saldo: ${money(row.bal)}</div></div>`;
+    host.appendChild(d);
+  });
+  const f = document.createElement('span'); f.className = 'footnote'; f.textContent = 'Mostrando 6 de 36 cuotas. La tabla completa llegará en M1.'; host.appendChild(f);
+})();
+
+// ---------------------------------------------------------------------------
+// Fondo: partículas, estelas, ráfaga de transición
+// ---------------------------------------------------------------------------
+const ctx = $('fx').getContext('2d');
+function drawFx(t) {
+  ctx.clearRect(0, 0, 1080, 1920);
+  const fadeIn = easeOut(prog(t, 0, .5));
+  // Estelas turquesa
+  for (const s of streaks) {
+    const x = ((t * s.speed + s.off) % 1900) - 400;
+    const g = ctx.createLinearGradient(x, 0, x + s.len, 0);
+    g.addColorStop(0, 'rgba(46,230,255,0)'); g.addColorStop(.7, 'rgba(46,230,255,.55)'); g.addColorStop(1, 'rgba(200,255,255,.9)');
+    ctx.strokeStyle = g; ctx.lineWidth = s.w; ctx.globalAlpha = .55 * fadeIn;
+    ctx.beginPath(); ctx.moveTo(x, s.y + (x - 540) * .18); ctx.lineTo(x + s.len, s.y + (x + s.len - 540) * .18); ctx.stroke();
+  }
+  // Partículas
+  for (const p of particles) {
+    const y = (p.y - t * p.v + 1920) % 1920;
+    const tw = .45 + .55 * Math.sin(p.ph + t * 3);
+    ctx.globalAlpha = fadeIn * (.25 + .6 * tw);
+    ctx.fillStyle = p.hue > .7 ? '#bffaff' : p.hue > .35 ? '#2ee6ff' : '#5b8cff';
+    ctx.beginPath(); ctx.arc(p.x, y, p.r, 0, 6.283); ctx.fill();
+  }
+  // Ráfaga de partículas: de la web al móvil (3.55–4.35 s)
+  const k = prog(t, 3.55, 4.35);
+  if (k > 0 && k < 1) {
+    for (const b of burst) {
+      const d = easeOut(k) * b.s;
+      const x = 540 + Math.cos(b.a) * d * .8, y = 900 + Math.sin(b.a) * d * .6 + easeIn(k) * 420;
+      ctx.globalAlpha = (1 - k) * .95; ctx.fillStyle = '#9ff6ff';
+      ctx.beginPath(); ctx.arc(x, y, b.r * (1 + k), 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Línea de tiempo (segundos)
+// ---------------------------------------------------------------------------
+function setT(el, tr, op) { if (tr !== null) el.style.transform = tr; if (op !== undefined) el.style.opacity = op; }
+
+function renderAt(t) {
+  drawFx(t);
+
+  // Destellos: logotipo (0.38 s) e impacto final (8.0 s)
+  const f1 = Math.max(0, 1 - Math.abs(t - .45) / .25), f2 = Math.max(0, 1 - Math.abs(t - 8.03) / .3);
+  $('flash').style.opacity = Math.max(f1 * .9, f2 * .75);
+
+  // Logotipo oficial: aparece con el destello; vuelve en la escena final
+  const logoIn = easeOut(prog(t, .38, 1.0));
+  const logoOut = 1 - easeIn(prog(t, 1.85, 2.25));
+  const logoFinal = easeOut(prog(t, 8.0, 8.6));
+  const lo = t < 8 ? logoIn * logoOut : logoFinal;
+  const ls = t < 8 ? lerp(.9, 1, logoIn) : lerp(1.08, 1, logoFinal);
+  $('logo').style.opacity = lo;
+  $('logo').style.filter = `blur(${(1 - (t < 8 ? logoIn : logoFinal)) * 14}px) drop-shadow(0 0 30px rgba(46,230,255,.35))`;
+  $('logo').style.transform = `translateY(${t < 8 ? 0 : 40 - 40 * logoFinal}px) scale(${ls})`;
+
+  // ----- Portátil -----
+  const lap = $('laptop');
+  let lx = 0, ly = 0, ls2 = .8, lop = 0, lrot = 0, lblur = 0;
+  if (t < 2) { // aparece y la cámara se acerca despacio
+    const a = easeOut(prog(t, .6, 1.4));
+    lop = a; ly = lerp(90, 0, a) - 20; ls2 = lerp(.76, .86, easeInOut(prog(t, 0, 2))); lrot = lerp(-14, -4, a);
+  } else if (t < 4) { // la cámara entra en la pantalla
+    const z = easeInOut(prog(t, 2.0, 2.7));
+    lop = 1 - easeIn(prog(t, 3.55, 3.95)); lblur = 14 * easeIn(prog(t, 3.55, 3.95));
+    ls2 = lerp(.86, 1.62, z); ly = lerp(-20, -60, z); lrot = lerp(-4, 0, z);
+  } else if (t < 6) {
+    lop = 0;
+  } else { // escena 4 y 5: a la izquierda, junto al teléfono
+    const a = easeOut(prog(t, 6.0, 6.8));
+    const h = easeInOut(prog(t, 8.0, 10));
+    lop = a; lx = lerp(-560, -185, a) + 4 * h; ly = 40 - 30 * h; ls2 = .62 + .02 * h; lrot = lerp(20, 14, a);
+  }
+  lap.style.opacity = lop;
+  lap.style.filter = lblur ? `blur(${lblur}px)` : 'none';
+  lap.style.transform = `translate(${lx}px, ${ly}px) perspective(2200px) rotateY(${lrot}deg) scale(${ls2})`;
+
+  // Contenido de la pantalla del portátil (capturas reales)
+  const home = $('sHome'), calc = $('sCalc'), res = $('sRes');
+  const showCalc = win(t, 1.95, 2.1, 2.95, 3.15), showRes = t > 2.95 ? easeOut(prog(t, 2.95, 3.15)) : 0;
+  home.style.opacity = t < 2.1 ? 1 : 0;
+  calc.style.opacity = showCalc;
+  // Dentro de la calculadora: leve desplazamiento hacia los campos
+  calc.style.transform = `translate(${-40 * prog(t, 2.0, 3.0)}px, ${-30 * prog(t, 2.0, 3.0)}px) scale(${1 + .06 * prog(t, 2.0, 3.0)})`;
+  // Resultados: acercamiento a la cuota (tarjeta navy de la captura real) con un anillo de luz
+  const zc = t < 6 ? easeInOut(prog(t, 3.05, 3.5)) : 0;
+  $('resWrap').style.transform = `translate(${-zc * 0.06 * 888}px, ${-zc * 0.27 * 555}px) scale(${1 + .5 * zc})`;
+  $('resWrap').style.opacity = showRes; res.style.opacity = 1;
+  const ring = t < 6 ? win(t, 3.2, 3.35, 3.5, 3.62) : 0;
+  $('ring').style.opacity = ring;
+
+  // ----- Portal y teléfono -----
+  const portal = $('portal');
+  const pIn = easeOut(prog(t, 3.85, 4.35)), pOut = 1 - easeIn(prog(t, 5.0, 5.6));
+  portal.style.opacity = t < 6 ? pIn * pOut : 0;
+  portal.style.transform = `scale(${lerp(.3, 1.15, pIn)})`;
+
+  const ph = $('phone');
+  let px = 0, py = 0, ps = .6, pop = 0, prot = 0;
+  if (t >= 4 && t < 6) {
+    const rise = easeOut(prog(t, 4.1, 4.85));
+    pop = easeOut(prog(t, 4.05, 4.45)); py = lerp(520, 0, rise); ps = lerp(.55, 1, rise); prot = lerp(-18, -6, rise) + 4 * prog(t, 4.85, 6);
+  } else if (t >= 6) {
+    const a = easeInOut(prog(t, 6.0, 6.8));
+    const h = easeInOut(prog(t, 8.0, 10));
+    pop = 1; px = lerp(0, 292, a) + 4 * h; py = lerp(0, 40, a) - 30 * h; ps = lerp(1, .7, a) + .03 * h; prot = lerp(-2, -16, a);
+  }
+  ph.style.opacity = pop;
+  ph.style.transform = `translate(${px}px, ${py}px) perspective(1800px) rotateY(${prot}deg) scale(${ps})`;
+
+  // Pantalla del teléfono: formulario → pulsación → resultado → amortización
+  const pressK = prog(t, 4.95, 5.25);
+  $('press').style.left = '177px'; $('press').style.top = `${58 + 640}px`;
+  $('press').style.opacity = pressK > 0 && pressK < 1 ? (1 - pressK) * .8 : 0;
+  $('press').style.transform = `scale(${.4 + pressK * 1.4})`;
+  $('mPrimary').style.background = pressK > 0 && pressK < 1 ? '#006f67' : '#008b80';
+  $('mResult').style.opacity = easeOut(prog(t, 5.15, 5.4));
+  const scroll = easeInOut(prog(t, 5.3, 5.95)) * 560;
+  $('app').style.transform = `translateY(${-scroll}px)`;
+
+  // ----- Haces de energía entre dispositivos (escena 4) -----
+  const beams = $('beams');
+  const bk = prog(t, 6.6, 7.2), bo = t < 8 ? win(t, 6.6, 6.9, 7.8, 8.2) : .55 * easeOut(prog(t, 8.2, 8.8)) * (1 - easeIn(prog(t, 9.5, 10)));
+  beams.setAttribute('opacity', bo);
+  const dash = 1200 - 1200 * easeOut(bk);
+  beams.innerHTML = [[-40, 0], [0, 1], [40, 2]].map(([dy, i]) =>
+    `<path d="M ${545} ${905 + dy} C ${640} ${820 + dy * 1.5}, ${700} ${1060 + dy}, ${775} ${985 + dy * .6}" fill="none" stroke="url(#beam)" stroke-width="${i === 1 ? 4 : 2}" stroke-dasharray="1200" stroke-dashoffset="${dash}"/>`
+  ).join('') + `<circle cx="${lerp(545, 775, (t * .9) % 1)}" cy="${lerp(905, 985, (t * .9) % 1) - 30 * Math.sin(Math.PI * ((t * .9) % 1))}" r="7" fill="#e6feff"/>`;
+
+  // Suelo
+  $('floor').style.opacity = .9 * easeOut(prog(t, 6.0, 6.8));
+
+  // ----- Textos -----
+  $('t1').style.opacity = win(t, 1.0, 1.35, 1.8, 2.0);
+  $('t1').style.transform = `translateY(${30 - 30 * easeOut(prog(t, 1.0, 1.4))}px)`;
+  $('t2').style.opacity = win(t, 2.45, 2.8, 3.6, 3.85);
+  $('t2').style.transform = `translateY(${30 - 30 * easeOut(prog(t, 2.45, 2.85))}px)`;
+  $('t3').style.opacity = win(t, 4.5, 4.85, 5.75, 6.0);
+  $('t3').style.transform = `translateY(${30 - 30 * easeOut(prog(t, 4.5, 4.9))}px)`;
+  $('t4').style.opacity = win(t, 6.55, 6.9, 7.75, 7.95);
+  $('t4').style.transform = `translateY(${30 - 30 * easeOut(prog(t, 6.55, 6.95))}px)`;
+  $('t5a').style.opacity = easeOut(prog(t, 8.35, 8.8));
+  $('t5a').style.letterSpacing = `${.1 * (1 - easeOut(prog(t, 8.35, 9.2)))}em`;
+  $('t5b').style.opacity = easeOut(prog(t, 8.55, 9.0));
+  $('t5b').style.transform = `translateY(${24 - 24 * easeOut(prog(t, 8.55, 9.0))}px)`;
+  $('t5c').style.opacity = easeOut(prog(t, 8.8, 9.2));
+  $('note').style.opacity = t >= 4 && t < 6 ? win(t, 4.6, 4.9, 5.8, 6.0) : t >= 8 ? easeOut(prog(t, 8.9, 9.2)) : 0;
+
+  // Fundido final limpio
+  $('fade').style.opacity = easeIn(prog(t, 9.55, 10));
+}
+window.renderAt = renderAt;
+
+// Vista previa manual: trailer.html?t=5.2
+const q = new URLSearchParams(location.search).get('t');
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(() => { renderAt(q ? Number(q) : 0); window.ready = true; });
+</script>
+</body>
+</html>
